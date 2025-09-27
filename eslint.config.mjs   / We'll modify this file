@@ -1,0 +1,9 @@
+import { defineConfig } from 'eslint-define-config';
+
+export default defineConfig({
+    rules: {
+        '@typescript-eslint/no-unused-vars': 'off',
+        'react-hooks/exhaustive-deps': 'off',
+        'react-hooks/rules-of-hooks': 'error',
+    },
+});

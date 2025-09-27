@@ -7,16 +7,20 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
+import { Card } from '@/components/ui/card';
 import {
   Calendar,
   Clock,
   MapPin,
   User,
   Mail,
+  Phone,
   CreditCard,
   Hash,
+  Users,
 } from 'lucide-react';
 import { Booking } from './columns';
+import { Separator } from '@/components/ui/separator';
 
 interface ViewBookingProps {
   open: boolean;
@@ -31,153 +35,153 @@ export default function ViewBooking({
 }: ViewBookingProps) {
   if (!booking) return null;
 
-  const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString('en-US', {
-      weekday: 'long',
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric',
-    });
-  };
-
-  const formatTime = (time: string) => {
-    return new Date(`2000-01-01T${time}`).toLocaleTimeString('en-US', {
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: true,
-    });
-  };
-
-  const formatCreatedAt = (dateString: string) => {
-    return new Date(dateString).toLocaleString('en-US', {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: true,
-    });
+  const formatDateTime = (dateString: string) => {
+    const date = new Date(dateString);
+    return {
+      date: date.toLocaleDateString('en-US', {
+        weekday: 'long',
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric',
+      }),
+      time: date.toLocaleTimeString('en-US', {
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: true,
+      }),
+    };
   };
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent className="max-w-lg">
+      <DialogContent className="sm:max-w-[600px]">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2 text-base">
-            <Hash className="h-4 w-4" />
-            Booking #{booking.id}
-          </DialogTitle>
+          <DialogTitle>Booking Details</DialogTitle>
         </DialogHeader>
 
-        <div className="space-y-4">
-          {/* Customer & Contact */}
-          <div className="grid grid-cols-2 gap-3 p-3 bg-muted/50 rounded-lg">
-            <div>
-              <label className="text-xs font-medium text-muted-foreground flex items-center gap-1">
-                <User className="h-3 w-3" />
-                Customer
-              </label>
-              <p className="text-sm font-medium">{booking.customerName}</p>
-            </div>
-            <div>
-              <label className="text-xs font-medium text-muted-foreground flex items-center gap-1">
-                <Mail className="h-3 w-3" />
-                Email
-              </label>
-              <p className="text-sm font-medium truncate">
-                {booking.customerEmail}
-              </p>
-            </div>
+        <div className="grid gap-6 py-4">
+          <div className="grid gap-6 md:grid-cols-2">
+            {/* Customer Information */}
+            <Card className="p-4">
+              <h3 className="font-semibold mb-4">Customer Information</h3>
+              <div className="space-y-3">
+                <div className="grid grid-cols-[20px_1fr] items-center gap-2">
+                  <User className="h-4 w-4" />
+                  <p className="text-sm font-medium">{booking.cutomerName}</p>
+                </div>
+                <div className="grid grid-cols-[20px_1fr] items-center gap-2">
+                  <Mail className="h-4 w-4" />
+                  <p className="text-sm text-muted-foreground">
+                    {booking.customerEmail}
+                  </p>
+                </div>
+                <div className="grid grid-cols-[20px_1fr] items-center gap-2">
+                  <Phone className="h-4 w-4" />
+                  <p className="text-sm text-muted-foreground">
+                    {booking.customerPhone}
+                  </p>
+                </div>
+              </div>
+            </Card>
+
+            {/* Field & Team Information */}
+            <Card className="p-4">
+              <h3 className="font-semibold mb-4">Field & Team Information</h3>
+              <div className="space-y-3">
+                <div className="grid grid-cols-[20px_1fr] items-center gap-2">
+                  <MapPin className="h-4 w-4" />
+                  <div>
+                    <p className="text-sm font-medium">{booking.field.name}</p>
+                    <p className="text-sm text-muted-foreground">
+                      ${booking.field.price}/hour
+                    </p>
+                  </div>
+                </div>
+                <div className="grid grid-cols-[20px_1fr] items-center gap-2">
+                  <Users className="h-4 w-4" />
+                  <p className="text-sm font-medium">{booking.team.name}</p>
+                </div>
+              </div>
+            </Card>
           </div>
 
-          {/* Booking Details */}
-          <div className="grid grid-cols-2 gap-3 p-3 bg-muted/50 rounded-lg">
-            <div>
-              <label className="text-xs font-medium text-muted-foreground flex items-center gap-1">
-                <MapPin className="h-3 w-3" />
-                Field
-              </label>
-              <p className="text-sm font-medium">Field {booking.fieldNumber}</p>
-            </div>
-            <div>
-              <label className="text-xs font-medium text-muted-foreground flex items-center gap-1">
-                <Calendar className="h-3 w-3" />
-                Date
-              </label>
-              <p className="text-sm font-medium">{formatDate(booking.date)}</p>
-            </div>
-            <div>
-              <label className="text-xs font-medium text-muted-foreground flex items-center gap-1">
-                <Clock className="h-3 w-3" />
-                Time
-              </label>
-              <p className="text-sm font-medium">
-                {formatTime(booking.startTime)} - {formatTime(booking.endTime)}
-              </p>
-            </div>
-            <div>
-              <label className="text-xs font-medium text-muted-foreground">
-                Duration
-              </label>
-              <p className="text-sm font-medium">{booking.duration}h</p>
-            </div>
+          <Separator />
+
+          <div className="grid gap-6 md:grid-cols-2">
+            {/* Booking Time */}
+            <Card className="p-4">
+              <h3 className="font-semibold mb-4">Schedule Information</h3>
+              <div className="space-y-3">
+                <div className="grid grid-cols-[20px_1fr] items-center gap-2">
+                  <Calendar className="h-4 w-4" />
+                  <p className="text-sm font-medium">
+                    {formatDateTime(booking.startTime).date}
+                  </p>
+                </div>
+                <div className="grid grid-cols-[20px_1fr] items-center gap-2">
+                  <Clock className="h-4 w-4" />
+                  <p className="text-sm text-muted-foreground">
+                    {formatDateTime(booking.startTime).time} - {formatDateTime(booking.endTime).time}
+                  </p>
+                </div>
+                <div className="grid grid-cols-[20px_1fr] items-center gap-2">
+                  <Badge variant={
+                    booking.status === 'confirmed'
+                      ? 'default'
+                      : booking.status === 'pending'
+                      ? 'secondary'
+                      : 'destructive'
+                  }>
+                    {booking.status}
+                  </Badge>
+                </div>
+              </div>
+            </Card>
+
+            {/* Payment Information */}
+            <Card className="p-4">
+              <h3 className="font-semibold mb-4">Payment Information</h3>
+              <div className="space-y-3">
+                <div className="grid grid-cols-[20px_1fr] items-center gap-2">
+                  <Hash className="h-4 w-4" />
+                  <p className="text-sm font-medium">#{booking.id}</p>
+                </div>
+                {booking.Transaction && (
+                  <>
+                    <div className="grid grid-cols-[20px_1fr] items-center gap-2">
+                      <CreditCard className="h-4 w-4" />
+                      <p className="text-sm text-muted-foreground">
+                        ${booking.Transaction.amount}
+                      </p>
+                    </div>
+                    <div>
+                      <Badge
+                        variant={
+                          booking.Transaction.status === 'paid'
+                            ? 'default'
+                            : booking.Transaction.status === 'pending'
+                            ? 'secondary'
+                            : 'destructive'
+                        }
+                      >
+                        {booking.Transaction.status}
+                      </Badge>
+                    </div>
+                  </>
+                )}
+              </div>
+            </Card>
           </div>
 
-          {/* Payment & Status */}
-          <div className="grid grid-cols-3 gap-3 p-3 bg-muted/50 rounded-lg">
-            <div>
-              <label className="text-xs font-medium text-muted-foreground flex items-center gap-1">
-                <CreditCard className="h-3 w-3" />
-                Price
-              </label>
-              <p className="text-lg font-bold text-green-600">
-                ${booking.totalPrice}
-              </p>
-            </div>
-            <div>
-              <label className="text-xs font-medium text-muted-foreground">
-                Payment
-              </label>
-              <Badge
-                variant={
-                  booking.paymentStatus === 'paid'
-                    ? 'default'
-                    : booking.paymentStatus === 'unpaid'
-                    ? 'secondary'
-                    : 'destructive'
-                }
-                className="text-xs capitalize"
-              >
-                {booking.paymentStatus}
-              </Badge>
-            </div>
-            <div>
-              <label className="text-xs font-medium text-muted-foreground">
-                Status
-              </label>
-              <Badge
-                variant={
-                  booking.status === 'confirmed'
-                    ? 'default'
-                    : booking.status === 'pending'
-                    ? 'secondary'
-                    : booking.status === 'completed'
-                    ? 'outline'
-                    : 'destructive'
-                }
-                className="text-xs capitalize"
-              >
-                {booking.status}
-              </Badge>
-            </div>
-          </div>
-
-          {/* Created At */}
-          <div className="text-center">
-            <p className="text-xs text-muted-foreground">
-              Created: {formatCreatedAt(booking.createdAt)}
-            </p>
-          </div>
+          {booking.notes && (
+            <>
+              <Separator />
+              <div>
+                <h3 className="font-semibold mb-2">Notes</h3>
+                <p className="text-sm text-muted-foreground">{booking.notes}</p>
+              </div>
+            </>
+          )}
         </div>
       </DialogContent>
     </Dialog>

@@ -10,17 +10,39 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { useState } from 'react';
-
+import { useEffect, useState } from 'react';
+import { useToast } from "@/components/ui/use-toast";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 interface CreateBookingProps {
   open: boolean;
   onClose: () => void;
 }
 
+interface Team {
+  id: string;
+  name: string;
+}
+
+interface Field {
+  id: string;
+  name: string;
+  price: number;
+  status: string;
+  description?: string;
+}
+
 interface BookingFormData {
   customerName: string;
   customerEmail: string;
-  fieldNumber: number;
+  customerPhone: string;
+  fieldId: string;
+  teamId: string;
   date: string;
   startTime: string;
   endTime: string;
@@ -28,14 +50,49 @@ interface BookingFormData {
 
 export default function CreateBooking({ open, onClose }: CreateBookingProps) {
   const [isLoading, setIsLoading] = useState(false);
+  const [teams, setTeams] = useState<Team[]>([]);
+  const [fields, setFields] = useState<Field[]>([]);
+  const { toast } = useToast();
   const [formData, setFormData] = useState<BookingFormData>({
     customerName: '',
     customerEmail: '',
-    fieldNumber: 1,
+    customerPhone: '',
+    fieldId: '',
+    teamId: '',
     date: '',
     startTime: '',
     endTime: '',
   });
+
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        const [teamsResponse, fieldsResponse] = await Promise.all([
+          fetch('/api/teams'),
+          fetch('/api/fields')
+        ]);
+        
+        const teamsData = await teamsResponse.json();
+        const fieldsData = await fieldsResponse.json();
+
+        if (teamsData.data) {
+          setTeams(teamsData.data);
+        }
+        if (fieldsData.data) {
+          setFields(fieldsData.data);
+        }
+      } catch (error) {
+        console.error('Error fetching data:', error);
+        toast({
+          title: "Error",
+          description: "Failed to load required data",
+          variant: "destructive",
+        });
+      }
+    };
+
+    fetchData();
+  }, []);
 
   const handleInputChange = (
     field: keyof BookingFormData,
@@ -51,46 +108,59 @@ export default function CreateBooking({ open, onClose }: CreateBookingProps) {
     setIsLoading(true);
 
     try {
-      // Calculate duration in hours
-      const startHour = parseInt(formData.startTime.split(':')[0]);
-      const startMinute = parseInt(formData.startTime.split(':')[1]);
-      const endHour = parseInt(formData.endTime.split(':')[0]);
-      const endMinute = parseInt(formData.endTime.split(':')[1]);
-
-      const startTotal = startHour + startMinute / 60;
-      const endTotal = endHour + endMinute / 60;
-      const duration = endTotal - startTotal;
-
-      // Calculate total price (assuming $40 per hour)
-      const totalPrice = duration * 40;
+      const startTime = new Date(`${formData.date}T${formData.startTime}`);
+      const endTime = new Date(`${formData.date}T${formData.endTime}`);
 
       const bookingData = {
-        ...formData,
-        duration,
-        totalPrice,
-        status: 'pending' as const,
-        paymentStatus: 'unpaid' as const,
-        createdAt: new Date().toISOString(),
+        cutomerName: formData.customerName,
+        customerEmail: formData.customerEmail,
+        fieldId: formData.fieldId,
+        teamId: formData.teamId,
+        startTime: startTime.toISOString(),
+        endTime: endTime.toISOString(),
+        customerPhone: formData.customerPhone,
       };
 
-      console.log('Creating new booking:', bookingData);
+      const response = await fetch('/api/bookings', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(bookingData),
+      });
 
-      // Here you would typically send the data to your API
-      // await createBooking(bookingData);
+      const data = await response.json();
 
-      // Reset form
+      if (!response.ok) {
+        throw new Error(data.message || 'Failed to create booking');
+      }
+
+      // Reset form on success
       setFormData({
         customerName: '',
         customerEmail: '',
-        fieldNumber: 1,
+        customerPhone: '',
+        fieldId: '',
+        teamId: '',
         date: '',
         startTime: '',
         endTime: '',
       });
 
+      // Show success message
+      toast({
+        title: "Success",
+        description: "Booking created successfully",
+      });
       onClose();
     } catch (error) {
       console.error('Error creating booking:', error);
+      // Show error message
+      toast({
+        title: "Error",
+        description: error instanceof Error ? error.message : "Failed to create booking",
+        variant: "destructive",
+      });
     } finally {
       setIsLoading(false);
     }
@@ -99,6 +169,7 @@ export default function CreateBooking({ open, onClose }: CreateBookingProps) {
   const isFormValid =
     formData.customerName &&
     formData.customerEmail &&
+    formData.customerPhone &&
     formData.date &&
     formData.startTime &&
     formData.endTime;
@@ -147,17 +218,58 @@ export default function CreateBooking({ open, onClose }: CreateBookingProps) {
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="fieldNumber">Field Number</Label>
+            <Label htmlFor="customerEmail">No hp</Label>
             <Input
-              id="fieldNumber"
-              type="number"
-              min="1"
-              max="10"
-              value={formData.fieldNumber}
+              id="customerPhone"
+              type="text"
+              value={formData.customerPhone}
               onChange={(e) =>
-                handleInputChange('fieldNumber', parseInt(e.target.value))
+                handleInputChange('customerPhone', e.target.value)
               }
+              placeholder="no handphone"
             />
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="field">Select Field</Label>
+            <Select 
+              value={formData.fieldId} 
+              onValueChange={(value: string) => handleInputChange('fieldId', value)}
+            >
+              <SelectTrigger>
+                <SelectValue placeholder="Select a field" />
+              </SelectTrigger>
+              <SelectContent>
+                {fields.map((field) => (
+                  <SelectItem 
+                    key={field.id} 
+                    value={field.id}
+                    disabled={field.status !== 'available'}
+                  >
+                    {field.name} - Rp.{field.price}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="team">Team</Label>
+            <Select 
+              value={formData.teamId} 
+              onValueChange={(value: string) => handleInputChange('teamId', value)}
+            >
+              <SelectTrigger>
+                <SelectValue placeholder="Select a team" />
+              </SelectTrigger>
+              <SelectContent>
+                {teams.map((team) => (
+                  <SelectItem key={team.id} value={team.id}>
+                    {team.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
 
           <div className="space-y-2">

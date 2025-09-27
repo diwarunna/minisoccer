@@ -41,7 +41,7 @@ export default function CreateTeamForm({ onSuccess }: CreateTeamFormProps) {
       form.reset();
       onSuccess?.();
     } catch (error) {
-      console.error('Error creating team:', error);
+      console.error("Error creating team:", error);
     } finally {
       setLoading(false);
     }
@@ -95,7 +95,7 @@ export default function CreateTeamForm({ onSuccess }: CreateTeamFormProps) {
                 <Input placeholder="Enter logo URL" {...field} />
               </FormControl>
               <FormDescription>
-                URL to your team's logo image.
+                URL to your team&apos;s logo image.
               </FormDescription>
               <FormMessage />
             </FormItem>

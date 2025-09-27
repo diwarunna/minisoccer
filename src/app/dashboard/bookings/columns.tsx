@@ -14,16 +14,27 @@ import { Eye, Edit } from 'lucide-react';
 // This type is used to define the shape of our booking data.
 export type Booking = {
   id: string;
-  customerName: string;
+  cutomerName: string;
   customerEmail: string;
-  fieldNumber: number;
-  date: string;
+  customerPhone: string;
   startTime: string;
   endTime: string;
-  duration: number; // in hours
-  totalPrice: number;
   status: 'pending' | 'confirmed' | 'cancelled' | 'completed';
-  paymentStatus: 'unpaid' | 'paid' | 'refunded';
+  notes?: string;
+  field: {
+    id: string;
+    name: string;
+    price: number;
+  };
+  team: {
+    id: string;
+    name: string;
+  };
+  Transaction?: {
+    id: string;
+    amount: number;
+    status: string;
+  };
   createdAt: string;
 };
 
@@ -37,61 +48,100 @@ export const columns: ColumnDef<Booking>[] = [
     ),
   },
   {
-    accessorKey: 'customerName',
+    accessorKey: 'cutomerName',
     header: 'Customer',
     enableSorting: true,
     cell: ({ row }) => (
       <div>
-        <div className="font-medium">{row.getValue('customerName')}</div>
+        <div className="font-medium">{row.getValue('cutomerName')}</div>
         <div className="text-sm text-muted-foreground">
           {row.original.customerEmail}
         </div>
-      </div>
-    ),
-  },
-  {
-    accessorKey: 'fieldNumber',
-    header: 'Field',
-    enableSorting: true,
-    cell: ({ row }) => (
-      <div className="font-medium">Field {row.getValue('fieldNumber')}</div>
-    ),
-  },
-  {
-    accessorKey: 'date',
-    header: 'Date',
-    enableSorting: true,
-    cell: ({ row }) => (
-      <div className="font-medium">{row.getValue('date')}</div>
-    ),
-  },
-  {
-    accessorKey: 'startTime',
-    header: 'Time',
-    enableSorting: true,
-    cell: ({ row }) => (
-      <div>
-        {row.getValue('startTime')} - {row.original.endTime}
-        <div className="text-sm text-muted-foreground">
-          {row.original.duration}h duration
+        <div className="text-xs text-muted-foreground">
+          {row.original.customerPhone}
         </div>
       </div>
     ),
   },
   {
-    accessorKey: 'totalPrice',
-    header: 'Price',
+    accessorKey: 'field',
+    header: 'Field',
     enableSorting: true,
-    cell: ({ row }) => (
-      <div className="font-medium">${row.getValue('totalPrice')}</div>
-    ),
+    cell: ({ row }) => {
+      const field = row.original.field;
+      if (!field) return <div className="text-muted">No field data</div>;
+      
+      return (
+        <div>
+          <div className="font-medium">{field.name}</div>
+        </div>
+      );
+    },
+  },
+  {
+    accessorKey: 'team',
+    header: 'Team',
+    enableSorting: true,
+    cell: ({ row }) => {
+      const team = row.original.team;
+      if (!team) return <div className="text-muted">No team data</div>;
+      
+      return <div className="font-medium">{team.name}</div>;
+    },
+  },
+  {
+    accessorKey: 'startTime',
+    header: 'Schedule',
+    enableSorting: true,
+    cell: ({ row }) => {
+      const startTime = new Date(row.original.startTime);
+      const endTime = new Date(row.original.endTime);
+      const formattedDate = startTime.toLocaleDateString();
+      const formattedStartTime = startTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      const formattedEndTime = endTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      
+      return (
+        <div>
+          <div className="font-medium">{formattedDate}</div>
+          <div className="text-sm text-muted-foreground">
+            {formattedStartTime} - {formattedEndTime}
+          </div>
+        </div>
+      );
+    },
+  },
+  {
+    accessorKey: 'Transaction',
+    header: 'Payment',
+    enableSorting: true,
+    cell: ({ row }) => {
+      const transaction = row.original.Transaction;
+      return transaction ? (
+        <div>
+          <div className="font-medium">Rp.{transaction.amount}</div>
+          <Badge
+            variant={
+              transaction.status === 'paid'
+                ? 'default'
+                : transaction.status === 'pending'
+                ? 'secondary'
+                : 'destructive'
+            }
+          >
+            {transaction.status}
+          </Badge>
+        </div>
+      ) : (
+        <Badge variant="secondary">No payment</Badge>
+      );
+    },
   },
   {
     accessorKey: 'status',
     header: 'Status',
     enableSorting: true,
     cell: ({ row }) => {
-      const status = row.getValue('status') as string;
+      const status = row.original.status;
       return (
         <Badge
           variant={
@@ -105,27 +155,6 @@ export const columns: ColumnDef<Booking>[] = [
           }
         >
           {status}
-        </Badge>
-      );
-    },
-  },
-  {
-    accessorKey: 'paymentStatus',
-    header: 'Payment',
-    enableSorting: true,
-    cell: ({ row }) => {
-      const paymentStatus = row.getValue('paymentStatus') as string;
-      return (
-        <Badge
-          variant={
-            paymentStatus === 'paid'
-              ? 'default'
-              : paymentStatus === 'unpaid'
-              ? 'secondary'
-              : 'destructive'
-          }
-        >
-          {paymentStatus}
         </Badge>
       );
     },
@@ -172,7 +201,7 @@ export const columns: ColumnDef<Booking>[] = [
                 </Button>
               </TooltipTrigger>
               <TooltipContent>
-                <p>Edit booking</p>
+                <p>Update booking</p>
               </TooltipContent>
             </Tooltip>
           </div>

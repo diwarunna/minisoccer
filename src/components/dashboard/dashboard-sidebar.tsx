@@ -135,11 +135,6 @@ export function DashboardSidebar({ isCollapsed }: DashboardSidebarProps) {
           label: 'Fields',
           href: '/dashboard/fields',
         },
-        {
-          icon: <History size={20} />,
-          label: 'Booking History',
-          href: '/dashboard/bookings/history',
-        },
       ],
     },
     {
@@ -149,11 +144,6 @@ export function DashboardSidebar({ isCollapsed }: DashboardSidebarProps) {
           icon: <Users size={20} />,
           label: 'Teams/Clubs',
           href: '/dashboard/teams',
-        },
-        {
-          icon: <Users size={20} />,
-          label: 'Customers',
-          href: '/dashboard/customers',
         },
         {
           icon: <Settings size={20} />,
@@ -188,7 +178,7 @@ export function DashboardSidebar({ isCollapsed }: DashboardSidebarProps) {
         {
           icon: <Package size={20} />,
           label: 'Inventory',
-          href: '/dashboard/inventory',
+          href: '/dashboard/inventories',
         },
         {
           icon: <Tag size={20} />,

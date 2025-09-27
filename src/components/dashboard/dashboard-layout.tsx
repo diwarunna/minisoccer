@@ -5,6 +5,7 @@ import { DashboardSidebar } from '@/components/dashboard/dashboard-sidebar';
 import { DashboardNavbar } from '@/components/dashboard/dashboard-navbar';
 import { cn } from '@/lib/utils';
 import { usePathname } from 'next/navigation';
+import { Toaster } from '@/components/ui/toaster';
 
 interface DashboardLayoutProps {
   children: React.ReactNode;
@@ -59,6 +60,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
           </div>
         </main>
       </div>
+      <Toaster />
     </div>
   );
 }

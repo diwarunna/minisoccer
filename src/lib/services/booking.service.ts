@@ -1,92 +1,66 @@
-import { PrismaClient } from '@prisma/client';
+import { Booking } from "@/app/dashboard/bookings/columns";
 
-const prisma = new PrismaClient();
-
-export interface CreateBookingData {
-  customerName: string;
-  customerEmail: string;
-  fieldNumber: number;
-  date: string;
-  startTime: string;
-  endTime: string;
-  duration: number;
-  totalPrice: number;
-  status?: string;
-  paymentStatus?: string;
+interface PaginationInfo {
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
 }
 
-export const bookingService = {
-  async createBooking(data: CreateBookingData) {
-    try {
-      const booking = await prisma.booking.create({
-        data: {
-          customerName: data.customerName,
-          customerEmail: data.customerEmail,
-          fieldNumber: data.fieldNumber,
-          date: data.date,
-          startTime: data.startTime,
-          endTime: data.endTime,
-          duration: data.duration,
-          totalPrice: data.totalPrice,
-          status: data.status || 'pending',
-          paymentStatus: data.paymentStatus || 'unpaid',
-        },
-      });
-      return booking;
-    } catch (error) {
-      console.error('Error creating booking:', error);
-      throw new Error('Failed to create booking');
-    }
-  },
+interface BookingsResponse {
+  data: Booking[];
+  pagination: PaginationInfo;
+}
 
-  async getBookings() {
-    try {
-      const bookings = await prisma.booking.findMany({
-        orderBy: {
-          createdAt: 'desc',
-        },
-      });
-      return bookings;
-    } catch (error) {
-      console.error('Error fetching bookings:', error);
-      throw new Error('Failed to fetch bookings');
-    }
-  },
+interface UpdateBookingData {
+  status?: 'pending' | 'confirmed' | 'cancelled' | 'completed';
+  paymentStatus?: 'unpaid' | 'paid' | 'refunded';
+}
 
-  async getBookingById(id: string) {
-    try {
-      const booking = await prisma.booking.findUnique({
-        where: { id },
-      });
-      return booking;
-    } catch (error) {
-      console.error('Error fetching booking:', error);
-      throw new Error('Failed to fetch booking');
-    }
-  },
+export async function getBookings(page = 1, limit = 10): Promise<BookingsResponse> {
+  try {
+    const response = await fetch(`/api/bookings?page=${page}&limit=${limit}`, {
+      method: 'GET',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+    });
 
-  async updateBooking(id: string, data: Partial<CreateBookingData>) {
-    try {
-      const booking = await prisma.booking.update({
-        where: { id },
-        data,
-      });
-      return booking;
-    } catch (error) {
-      console.error('Error updating booking:', error);
-      throw new Error('Failed to update booking');
-    }
-  },
+    const result = await response.json();
 
-  async deleteBooking(id: string) {
-    try {
-      await prisma.booking.delete({
-        where: { id },
-      });
-      return true;
-    } catch (error) {
-      console.error('Error deleting booking:', error);
-      throw new Error('Failed to delete booking');
+    if (!response.ok || result.status >= 400) {
+      throw new Error(result.message || 'Failed to fetch bookings');
     }
-  },
-};
+
+    return {
+      data: result.data,
+      pagination: result.pagination
+    };
+  } catch (error) {
+    console.error('Error fetching bookings:', error);
+    throw error;
+  }
+}
+
+export async function updateBooking(id: string, data: UpdateBookingData): Promise<Booking> {
+  try {
+    const response = await fetch(`/api/bookings/${id}`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(data),
+    });
+
+    const result = await response.json();
+
+    if (!response.ok || result.status >= 400) {
+      throw new Error(result.message || 'Failed to update booking');
+    }
+
+    return result.data;
+  } catch (error) {
+    console.error('Error updating booking:', error);
+    throw error;
+  }
+}
